@@ -4,6 +4,12 @@ When something goes wrong on a small satellite, a model raises the alarm and a h
 
 Built by **Oussama Omri**, mechatronics engineering student at ENICarthage.
 
+## Demo
+
+![Live demo: a sensor is broken on purpose and the board raises the alarm](docs/demo.gif)
+
+A real magnetometer signal is streamed to the NUCLEO board, then frozen, jumped and made noisy by key presses. The model runs on the board; the FPGA rules and the action are computed on the PC, since there is no FPGA board yet. [Full-size video](docs/demo.mp4)
+
 ## How it works
 
 ```
