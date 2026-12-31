@@ -90,6 +90,7 @@ def main():
     json.dump(dict(threshold=thr), open(OUT / "threshold.json", "w"))
     export(model, ROOT / "brain", X, thr)
     s = model.predict_proba(table(test))[:, 1]
+    np.save(OUT / "tree_scores.npy", s)
     a = test.anomaly.values == 1
     print(f"threshold {thr:.3f}: caught {(s[a] >= thr).sum()} of {a.sum()}, false alarms {(s[~a] >= thr).sum()} of {(~a).sum()}")
 

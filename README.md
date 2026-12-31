@@ -35,6 +35,17 @@ On the NUCLEO-F103RB (72 MHz, no floating-point unit), all 529 segments give the
 
 The VHDL gives the same result as a Python model of it on all 529 segments. The C code gives the same score as Python on 2114 of 2123 segments (it counts in 32-bit floats).
 
+## Why trees and not a neural network
+
+I also trained a small 1D neural network (CNN) on the raw samples, with the same training and test segments. Here both are compared at 5 % false alarms (that point is set on the test scores, only to compare).
+
+| model | anomalies caught (of 113) | average precision |
+|---|---|---|
+| trees | 101 | 0.953 |
+| CNN (3 random starts) | 83 to 92 | 0.899 to 0.917 |
+
+The trees catch more and are simple to write in C. The network was not tuned much, so a better one could close part of the gap.
+
 ## Limits
 
 - The model judges complete segments that the dataset has already cut.
@@ -54,6 +65,7 @@ From the dataset (put `segments.csv` and `dataset.csv` in `data/raw/opssat-ad/`)
 
 ```
 python ml/train.py              # trains the trees and writes the C arrays
+python ml/compare.py            # trees against a small neural network (needs PyTorch)
 make -C brain                   # builds the C code on the PC
 python ml/check_c.py            # compares C with Python
 python ml/guard.py              # sets the FPGA limits
