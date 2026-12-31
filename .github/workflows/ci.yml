@@ -1,0 +1,17 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y ghdl gcc make
+          pip install numpy pandas pytest
+      - name: VHDL testbenches, then compare the replay of real data with Python
+        run: bash sim/run.sh && python3 ml/replay.py check
+      - name: C code builds
+        run: make -C brain
+      - name: Python test
+        run: python -m pytest ml -q

@@ -1,0 +1,9 @@
+data/raw/
+ml/out/
+__pycache__/
+.pytest_cache/
+sim/work/
+sim/replay_*
+sim/telem_replay.txt
+brain/test_features
+firmware/build/
