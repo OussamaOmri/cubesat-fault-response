@@ -3,7 +3,7 @@ Set-Location (Split-Path $PSScriptRoot -Parent)
 if (-not (Test-Path sim/telem_replay.txt)) { Copy-Item sim/fixtures/* sim/ }
 New-Item -ItemType Directory -Force sim/work | Out-Null
 $opt = "--std=08", "--workdir=sim/work"
-ghdl -i @opt (Get-ChildItem rtl/*.vhd, tb/*.vhd | ForEach-Object FullName)
+ghdl -i @opt (Get-ChildItem rtl/*.vhd, tb/*.vhd | ForEach-Object { "$($_.Directory.Name)/$($_.Name)" })
 if ($LASTEXITCODE) { exit 2 }
 $failed = 0
 foreach ($tb in (Get-ChildItem tb/tb_*.vhd).BaseName) {
