@@ -4,6 +4,7 @@
 
    PC -> board : 0xB5, len (u16), duration (f32), len x f32 samples, crc8 of everything after 0xB5.  921600 baud.
    board -> PC : frame (5 bytes), ok (u8), score (f32), cycles for features (u32), cycles for model (u32), 14 x f32 features.
+   PC -> board : 0xB6. board -> PC : 1 byte, 1 if the blue button B1 was pressed since the last time (for the demo).
    A damaged request is answered with ok = 0 and a frame of 0xFF bytes. A half request is dropped after 50 ms. */
 #include <stdint.h>
 #include <string.h>
@@ -21,6 +22,7 @@
 #define GPIOA_CRL    REG(0x40010800)
 #define GPIOA_CRH    REG(0x40010804)
 #define GPIOA_ODR    REG(0x4001080C)
+#define GPIOC_IDR    REG(0x40011008)    /* PC13 = blue button, 0 when pressed */
 #define USART1_SR    REG(0x40013800)
 #define USART1_DR    REG(0x40013804)
 #define USART1_BRR   REG(0x40013808)
@@ -46,6 +48,7 @@
 static volatile uint8_t rx_buf[256];
 static uint32_t rx_tail, last_beat;
 static feat_state_t st;
+static uint8_t button;
 
 static void clock_72mhz(void)
 {
@@ -62,7 +65,7 @@ static void clock_72mhz(void)
 static void init(void)
 {
     clock_72mhz();
-    RCC_APB2ENR |= (1u << 2) | (1u << 14);               /* GPIOA, USART1 */
+    RCC_APB2ENR |= (1u << 2) | (1u << 4) | (1u << 14);   /* GPIOA, GPIOC, USART1 */
     RCC_APB1ENR |= 1u << 17;                             /* USART2 */
     RCC_AHBENR |= 1u;                                    /* DMA1 */
     GPIOA_CRL = (GPIOA_CRL & ~(0xFu << 8) & ~(0xFu << 20)) | (0xAu << 8) | (0x2u << 20);   /* PA2 TX, PA5 LED */
@@ -83,8 +86,9 @@ static void to_fpga(const uint8_t f[5])
     for (int i = 0; i < 5; i++) { while (!(USART1_SR & (1u << 7))) {} USART1_DR = f[i]; }
 }
 
-static void heartbeat(void)
+static void heartbeat(void)                              /* called whenever the program waits */
 {
+    if (!(GPIOC_IDR & (1u << 13))) button = 1;
     if (DWT_CYCCNT - last_beat < 50 * MS) return;
     uint8_t f[5];
     frame_build(f, 2, 0, 0);
@@ -125,7 +129,9 @@ int main(void)
         uint8_t start, crc = 0, rx_crc;
         uint16_t len, k = 0;
         float duration, v;
-        if (!get(&start) || start != 0xB5) continue;
+        if (!get(&start)) continue;
+        if (start == 0xB6) { to_pc(&button, 1); button = 0; continue; }
+        if (start != 0xB5) continue;
         if (!get_n(&len, 2, &crc) || !get_n(&duration, 4, &crc)) continue;
         feat_init(&st);
         for (; k < len && get_n(&v, 4, &crc); k++) feat_push(&st, v);
@@ -147,6 +153,7 @@ int main(void)
             to_fpga(frame);
         }
         to_pc(frame, 5); to_pc(&ok, 1); to_pc(&score, 4); to_pc(&c_feat, 4); to_pc(&c_model, 4); to_pc(f, sizeof f);
-        GPIOA_ODR ^= 1u << 5;                            /* LED: one segment done */
+        if (ok && frame[2] >= 8) GPIOA_ODR |= 1u << 5;   /* LED on: anomaly (severity 8 or more) */
+        else GPIOA_ODR &= ~(1u << 5);
     }
 }

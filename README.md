@@ -78,6 +78,7 @@ On the NUCLEO-F103RB (compiler and programmer from STM32CubeIDE):
 powershell -File firmware/build.ps1
 powershell -File firmware/flash.ps1
 python firmware/board_test.py COM16
+powershell -File firmware/demo.ps1             # live demo in three terminals: keys or the blue button break the sensor
 ```
 
 ## Folders
