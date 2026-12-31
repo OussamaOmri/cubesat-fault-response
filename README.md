@@ -31,6 +31,8 @@ On 529 test segments the model never saw (113 with an anomaly, 416 healthy):
 | either one | 111 | 35 |
 | both | 86 | 1 |
 
+On the NUCLEO-F103RB (72 MHz, no floating-point unit), all 529 segments give the same output as the PC build of the same C code. Features take 22.5 ms on average (161 ms at worst), the model 0.78 ms.
+
 The VHDL gives the same result as a Python model of it on all 529 segments. The C code gives the same score as Python on 2114 of 2123 segments (it counts in 32-bit floats).
 
 ## Limits
